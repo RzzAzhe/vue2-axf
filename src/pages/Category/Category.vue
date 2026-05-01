@@ -80,15 +80,37 @@ export default {
       // 激活的排序方式
       activeRanking: '综合排序',
       // 控制排序方式列表的显示隐藏
-      ranking: false
+      ranking: false,
+      // 搜索关键词
+      searchKeyword: ''
     }
   },
   components: {
     HeaderYellow
   },
+  created () {
+    if (this.$route.query.keyword) {
+      this.searchKeyword = this.$route.query.keyword
+    }
+  },
+  watch: {
+    '$route.query.keyword' (newVal) {
+      if (newVal) {
+        this.searchKeyword = newVal
+      }
+    }
+  },
   computed: {
     computedCategories () {
       return this.$store.state.computedCategories
+    },
+    // 获取所有分类的所有商品（用于搜索）
+    allProducts () {
+      let products = []
+      this.computedCategories.forEach(cat => {
+        products = products.concat(cat.products)
+      })
+      return products
     },
     // 激活的分类商品数据
     activeCategoryProducts () {
@@ -103,14 +125,25 @@ export default {
         return this.activeCategoryProducts.filter(item => item.cidsIndex === Number(index))
       }
     },
+    // 根据搜索关键词过滤商品
+    filteredProducts () {
+      if (this.searchKeyword) {
+        const keyword = this.searchKeyword.toLowerCase()
+        return this.allProducts.filter(item => {
+          return item.name.toLowerCase().includes(keyword)
+        })
+      }
+      return this.activeCidProducts
+    },
     // 对显示的商品列表进行排序
     sortProducts () {
+      let products = this.filteredProducts
       if (this.activeRanking === '综合排序') {
-        return this.activeCidProducts
+        return products
       } else if (this.activeRanking === '价格最低') {
-        return this.activeCidProducts.sort((a, b) => a.price - b.price)
+        return [...products].sort((a, b) => a.price - b.price)
       } else {
-        return this.activeCidProducts.sort((a, b) => b.price - a.price)
+        return [...products].sort((a, b) => b.price - a.price)
       }
     },
     // 用户信息对象
@@ -119,6 +152,10 @@ export default {
     },
     cartPos () {
       return this.$store.state.cartPos
+    },
+    // 是否是搜索模式
+    isSearchMode () {
+      return !!this.searchKeyword
     }
   },
   methods: {

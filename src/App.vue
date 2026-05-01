@@ -13,23 +13,43 @@
 <script>
 import TabBar from '@/components/TabBar/TabBar'
 import api from '@/api'
+
+function replaceDummyImage (url, seed = 0, width = 300, height = 200) {
+  if (!url) return url
+  if (url.includes('dummyimage.com')) {
+    return `https://picsum.photos/seed/${seed + 1000}/${width}/${height}`
+  }
+  return url
+}
+
+function getProductImages (product, index) {
+  const baseSeed = index * 10
+  return {
+    min: `https://picsum.photos/seed/${baseSeed + 1}/200/200`,
+    max: `https://picsum.photos/seed/${baseSeed + 2}/800/800`
+  }
+}
+
 export default {
   name: 'app',
+  data () {
+    return {
+      categories: [],
+      products: []
+    }
+  },
   created () {
     this.loading.open({
       text: '加载中...',
       spinnerType: 'fading-circle'
     })
     let that = this
-    // 异步转同步，需要依赖babel-polyfill
     async function getData () {
-      // 获取分类
       let result = await that.$http.get(api.host + '/categories')
       that.categories = result.data
-      // 获取所有的商品数据
       let res = await that.$http.get(api.host + '/products')
       that.products = res.data
-      // 对数据结构重新组织
+      that.processImages()
       that.computedCategories()
       that.loading.close()
     }
@@ -39,12 +59,19 @@ export default {
     TabBar
   },
   methods: {
+    processImages () {
+      this.categories.forEach((cat, index) => {
+        cat.category_img = replaceDummyImage(cat.category_img, index * 100, 600, 150)
+      })
+      this.products.forEach((product, index) => {
+        product.imgs = getProductImages(product, index)
+      })
+    },
     computedCategories () {
       let products = this.products
       let categories = this.categories
       for (let i = 0; i < products.length; i++) {
         for (let j = 0; j < categories.length; j++) {
-          // 找到商品相对应的分类
           if (categories[j].id === products[i].categoryId) {
             categories[j].products.push(products[i])
           }
