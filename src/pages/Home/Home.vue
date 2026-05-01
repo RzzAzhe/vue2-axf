@@ -41,6 +41,15 @@
 <script>
 import HeaderYellow from '@/components/Header-yellow/Header-yellow'
 import api from '@/api'
+
+function replaceBannerImage (url, seed = 0) {
+  if (!url) return url
+  if (url.includes('dummyimage.com')) {
+    return `https://picsum.photos/seed/banner${seed + 100}/800/350`
+  }
+  return url
+}
+
 export default {
   data () {
     return {
@@ -48,10 +57,14 @@ export default {
     }
   },
   created () {
-    // 获取bannar
     this.$http.get(api.host + '/bannar')
       .then(res => {
-        this.bannar = res.data
+        this.bannar = res.data.map((item, index) => {
+          return {
+            ...item,
+            bannar_img: replaceBannerImage(item.bannar_img, index)
+          }
+        })
       })
   },
   components: {
@@ -61,26 +74,17 @@ export default {
     computedCategories () {
       return this.$store.state.computedCategories
     },
-    // 用户信息对象
     user () {
       return this.$store.state.user
     }
   },
   methods: {
-    // 添加到购物车
     addCart (product) {
-      // 首先验证是否登陆
       if (this.user.id) {
-        // 已经登陆或者注册过了
-        // 将商品添加到购物车
-        // 追加product_id属性
         product.product_id = product.id
         this.$store.dispatch('addCart', product)
           .then(res => { 
-            // this.$msg('提示', res.msg)
-            // 获取点击对象所对应图片的位置信息
             let pos = this.$refs['home' + product.id][0].getBoundingClientRect()
-            // 获取购物车按钮的位置信息
             let cartPos = this.$store.state.cartPos
             let obj = {
               src: product.imgs.min,
@@ -96,11 +100,9 @@ export default {
               }
             }
             this.$addCart(obj)
-            // 更新或者添加成功了之后让num++
             product.num++
           })
       } else {
-        // 没登录
         this.$msg('提示', '未登录,请登录')
           .then(action => {
             this.$router.push('/login')
