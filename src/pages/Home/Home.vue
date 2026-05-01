@@ -42,12 +42,27 @@
 import HeaderYellow from '@/components/Header-yellow/Header-yellow'
 import api from '@/api'
 
-function replaceBannerImage (url, seed = 0) {
-  if (!url) return url
-  if (url.includes('dummyimage.com')) {
-    return `https://picsum.photos/seed/banner${seed + 100}/800/350`
+const bannerColors = [
+  { start: '#ff9a9e', end: '#fecfef' },
+  { start: '#a18cd1', end: '#fbc2eb' },
+  { start: '#fbc2eb', end: '#a6c1ee' },
+  { start: '#84fab0', end: '#8fd3f4' },
+  { start: '#ffecd2', end: '#fcb69f' }
+]
+
+function generateBannerImage (index) {
+  const hash = (s) => {
+    let h = 0
+    for (let i = 0; i < s.length; i++) {
+      h = ((h << 5) - h) + s.charCodeAt(i)
+      h = h & h
+    }
+    return Math.abs(h)
   }
-  return url
+  const colorIndex = hash(String(index + 200)) % bannerColors.length
+  const colors = bannerColors[colorIndex]
+  
+  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='350'%3E%3Cdefs%3E%3ClinearGradient id='gb${index}' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:${encodeURIComponent(colors.start)}'/%3E%3Cstop offset='100%25' style='stop-color:${encodeURIComponent(colors.end)}'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect fill='url(%23gb${index})' width='800' height='350'/%3E%3Ctext x='400' y='185' font-family='Arial' font-size='36' fill='%23fff' text-anchor='middle' font-weight='bold'%3E促销活动%3C/text%3E%3Ctext x='400' y='225' font-family='Arial' font-size='18' fill='%23fff' text-anchor='middle'%3E点击查看更多优惠%3C/text%3E%3C/svg%3E`
 }
 
 export default {
@@ -60,9 +75,13 @@ export default {
     this.$http.get(api.host + '/bannar')
       .then(res => {
         this.bannar = res.data.map((item, index) => {
+          let img = item.bannar_img
+          if (!img || img.includes('dummyimage.com')) {
+            img = generateBannerImage(index)
+          }
           return {
             ...item,
-            bannar_img: replaceBannerImage(item.bannar_img, index)
+            bannar_img: img
           }
         })
       })

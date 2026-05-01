@@ -121,9 +121,7 @@ export default {
       }
     },
     selectSite () {
-      // 判断是否选择了城市
-      if (this.city !== '') {
-        // 跳转到地图页(选择位置)(百度地图页)
+      if (this.selectedCity !== '') {
         this.$router.push('/select-site')
       } else {
         this.$msg('提示', '请先选择城市')
